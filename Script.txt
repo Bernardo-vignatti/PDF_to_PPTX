@@ -1,0 +1,1 @@
+py pdf_para_ppt.py entrada.pdf -o resultado.pptx --zoom 3 --paginas 1-16

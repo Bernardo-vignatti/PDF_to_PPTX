@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# saidas geradas
+*.pptx
+
+# entradas de teste
+/entrada.pdf
+/teste*.pdf
