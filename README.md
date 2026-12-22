@@ -1,100 +1,75 @@
+<div align="center">
+
 # PDF → PPTX
 
-Converte um PDF em apresentação do PowerPoint: cada página vira um slide, na proporção original.
+**Turn a PDF into a PowerPoint presentation, right in the browser.**<br>
+Each page becomes a slide with the original proportions. No upload, no install.
 
-Existem duas formas de usar, e as duas produzem o **mesmo resultado geométrico** (mesmo tamanho de slide em EMU, mesma resolução de imagem):
+[![License: MIT](https://img.shields.io/badge/license-MIT-e8683a)](LICENSE)
+![Browser](https://img.shields.io/badge/browser-PDF.js%20%2B%20PptxGenJS-f7df1e?logo=javascript&logoColor=black)
+![Python](https://img.shields.io/badge/CLI-Python-3776ab?logo=python&logoColor=white)
 
-| | Onde roda | Quando usar |
-|---|---|---|
-| **Versão web** (`docs/`) | No navegador, sem instalar nada | Uso do dia a dia, em qualquer computador ou celular |
-| **Script Python** (`pdf_para_ppt.py`) | Linha de comando | Automação, lote, integração com outros scripts |
+[**Open the converter**](https://bernardo-vignatti.github.io/PDF_to_PPTX/) · [Leia em português](README.pt-BR.md)
 
----
+<img src="docs/images/app.png" alt="Converter page with the drop area for a PDF" width="80%">
 
-## Versão web
+</div>
 
-Abra a página publicada, solte o PDF e clique em converter. **O arquivo não é enviado para lugar nenhum** — a leitura do PDF e a montagem do `.pptx` acontecem inteiramente dentro do navegador, e a página funciona até com a internet caindo depois de carregada.
+## Features
 
-Opções disponíveis:
+| | |
+|---|---|
+| 🔒 **Private** | The browser reads the PDF and builds the `.pptx`. The file is never uploaded. |
+| 📐 **Faithful** | Slides keep the proportions of the first selected page. |
+| 🎚️ **Adjustable** | Quality from 0.5× (36 dpi) to 6× (432 dpi), in JPEG or PNG. |
+| 📄 **Page ranges** | Convert only what you need, such as `1-3,5,8-10`. |
+| ⌨️ **CLI** | A Python script with the same slide geometry, for batch jobs. |
 
-- **Qualidade** — de 0,5× (36 dpi) a 6× (432 dpi). Equivale ao `--zoom` do script.
-- **Páginas** — `1-3,5,8-10`. Vazio converte todas. Equivale ao `--paginas`.
-- **Formato das imagens** — JPEG (padrão, arquivo bem menor) ou PNG (sem perda).
-- **Nome do arquivo** — o `.pptx` cai na pasta de downloads.
-
-### Publicar no GitHub Pages
-
-O site é a pasta `docs/`, sem etapa de build.
-
-1. Crie um repositório no GitHub e envie este projeto.
-2. No repositório: **Settings → Pages**.
-3. Em *Source*, escolha **Deploy from a branch**.
-4. Selecione a branch `main` e a pasta **`/docs`**. Salve.
-
-Em um ou dois minutos o endereço fica disponível:
-
-```
-https://SEU-USUARIO.github.io/NOME-DO-REPO/
-```
-
-Funciona em repositório público ou privado (Pages privado exige conta paga). Para usar no celular, é só abrir esse endereço e adicionar à tela de início.
-
-### Rodar localmente
-
-```bash
-py -m http.server 8765 --directory docs
-```
-
-Depois abra <http://localhost:8765>. Abrir o `index.html` direto pelo `file://` **não funciona** — o worker do PDF.js exige `http://`.
-
----
-
-## Script Python
-
-### Instalação
+## Python CLI
 
 ```bash
 pip install -r requirements.txt
+python pdf_para_ppt.py input.pdf -o output.pptx --zoom 3 --paginas 1-16
 ```
 
-### Uso
+| Argument | Default | Description |
+|---|---|---|
+| `pdf` | required | Input PDF |
+| `-o`, `--output` | same name as the PDF | Output `.pptx` |
+| `--zoom` | `2.0` | Quality: 1 = 72 dpi, 2 = 144 dpi, 3 = 216 dpi |
+| `--paginas` | all | Pages, such as `1-3,5,8-10` |
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[PDF] --> B[Render each page<br>PDF.js or PyMuPDF]
+  B --> C[Image per page<br>JPEG or PNG]
+  C --> D[Build slides<br>PptxGenJS or python-pptx]
+  D --> E[.pptx]
+```
+
+Three details keep the web version reliable:
+
+- Pages render with `intent: 'print'`, because the default mode pauses when the tab goes to the background.
+- For the same reason, the loop between pages uses `setTimeout` instead of `requestAnimationFrame`.
+- Each page is limited to 24 megapixels, because some browsers silently return a blank canvas above that.
+
+## Development
+
+The site is the `docs/` folder and has no build step:
 
 ```bash
-py pdf_para_ppt.py entrada.pdf
+python -m http.server 8765 --directory docs   # http://localhost:8765
 ```
 
-```bash
-py pdf_para_ppt.py entrada.pdf -o resultado.pptx --zoom 3 --paginas 1-16
-```
+Opening `index.html` through `file://` does not work, because the PDF.js worker needs HTTP.
 
-| Argumento | Padrão | Descrição |
-|---|---|---|
-| `pdf` | — | Arquivo PDF de entrada |
-| `-o`, `--output` | mesmo nome do PDF | Arquivo `.pptx` de saída |
-| `--zoom` | `2.0` | Qualidade: 1 = 72 dpi, 2 = 144 dpi, 3 = 216 dpi |
-| `--paginas` | todas | Seleção, ex.: `1-3,5,8-10` |
+## Known limitations
 
----
+- Slides are images, so the text in the PowerPoint file is **not editable**.
+- There is no automated test suite yet.
 
-## Como funciona
+## License
 
-Os dois caminhos fazem exatamente a mesma coisa, com bibliotecas equivalentes:
-
-| Etapa | Python | Navegador |
-|---|---|---|
-| Ler e rasterizar o PDF | PyMuPDF (`fitz`) | PDF.js |
-| Montar o `.pptx` | python-pptx | PptxGenJS |
-
-O slide tem altura fixa de 6.858.000 EMU (7,5 polegadas) e largura calculada pela proporção da primeira página selecionada. A imagem de cada página é inserida ocupando o slide inteiro, a partir de (0, 0).
-
-### Detalhes de implementação
-
-Três pontos da versão web que não são óbvios e não devem ser "simplificados" sem testar:
-
-- **`intent: 'print'` no `page.render()`** — no modo padrão o PDF.js agenda cada passo da renderização com `requestAnimationFrame`, que o navegador suspende em abas de fundo. Sem esse ajuste, a conversão trava se o usuário trocar de aba no meio.
-- **`setTimeout` em vez de `requestAnimationFrame`** entre páginas, pelo mesmo motivo.
-- **Teto de 24 megapixels por página** — acima disso alguns navegadores devolvem canvas em branco em vez de erro. Quando o zoom pedido ultrapassa o teto, a escala é reduzida proporcionalmente e o log avisa.
-
-## Licença
-
-MIT.
+[MIT](LICENSE).
